@@ -6,6 +6,7 @@
 #include <utility>
 #include <spdlog/spdlog.h>
 #include "Exceptii.hpp"
+#include "PromotieProcent.hpp"
 
 Cafenea::Cafenea(const std::string& numeCafenea, double fondInitial)
     : nume(numeCafenea), balansf(fondInitial), istoric(numeCafenea), urmatorulIdComanda(1),
@@ -338,10 +339,10 @@ void Cafenea::afiseazaPromotii() const
     for (const auto& p : promotii)
     {
         std::cout << " * " << *p << "\n";
-        if (p->esteProcentuala())
+        if (const PromotieProcent* pp = dynamic_cast<const PromotieProcent*>(p.get()))
         {
             ++procentuale;
-            reducereMaxima = std::max(reducereMaxima, p->getProcentReducere());
+            reducereMaxima = std::max(reducereMaxima, pp->getProcent());
         }
     }
     if (procentuale > 0)
