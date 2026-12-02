@@ -127,17 +127,24 @@ namespace
         std::string numePromo = citesteText("Numele promotiei: ");
         std::string produs = citesteText("Produsul vizat: ");
 
+        std::unique_ptr<Promotie> promo;
         if (tip == 1)
-            return std::make_unique<PromotieProcent>(numePromo, produs, citesteNumar<double>("Reducere (%): "));
-        if (tip == 2)
-            return std::make_unique<PromotieNPlusUnu>(numePromo, produs, citesteNumar<int>("Cumperi cate bucati: "));
-        if (tip == 3)
+            promo = std::make_unique<PromotieProcent>(numePromo, produs, citesteNumar<double>("Reducere (%): "));
+        else if (tip == 2)
+            promo = std::make_unique<PromotieNPlusUnu>(numePromo, produs, citesteNumar<int>("Cumperi cate bucati: "));
+        else if (tip == 3)
         {
             int prag = citesteNumar<int>("Prag (bucati): ");
-            return std::make_unique<PromotiePragCantitate>(numePromo, produs, prag,
-                                                           citesteNumar<double>("Reducere (%): "));
+            promo = std::make_unique<PromotiePragCantitate>(numePromo, produs, prag,
+                                                            citesteNumar<double>("Reducere (%): "));
         }
-        throw EroareDateInvalide("tip de promotie necunoscut.");
+        else
+            throw EroareDateInvalide("tip de promotie necunoscut.");
+
+        if (promo->esteProcentuala())
+            std::cout << "[INFO] Configurat discount procentual de " << promo->getProcentReducere() << "%.\n";
+
+        return promo;
     }
 
     // submeniu pentru promotii: afisare, adaugare, activare, dezactivare
