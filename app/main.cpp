@@ -14,6 +14,9 @@
 #include "PromotieNPlusUnu.hpp"
 #include "PromotiePragCantitate.hpp"
 #include "PromotieProcent.hpp"
+#include "LivratorFix.hpp"
+#include "LivratorPrag.hpp"
+#include "LivratorProcent.hpp"
 
 namespace
 {
@@ -180,16 +183,22 @@ namespace
     }
 
     // firma de livrare si cum isi calculeaza taxa: comision procentual sau taxa fixa
+    // firma de livrare si cum isi calculeaza taxa: comision procentual, taxa fixa sau gratuit peste un prag
     std::unique_ptr<Livrator> citesteLivrator()
     {
         std::string firma = citesteText("Numele firmei de livrare: ");
-        std::cout << "  Taxa: 1. Comision procentual  2. Taxa fixa pe livrare\n";
+        std::cout << "  Taxa: 1. Comision procentual  2. Taxa fixa pe livrare  3. Gratuit peste un prag\n";
         int tip = citesteNumar<int>("  Alege tipul: ");
 
         if (tip == 1)
             return std::make_unique<LivratorProcent>(firma, citesteNumar<double>("Comision (%): "));
         if (tip == 2)
             return std::make_unique<LivratorFix>(firma, citesteNumar<double>("Taxa (Lei leuti): "));
+        if (tip == 3)
+        {
+            double prag = citesteNumar<double>("Livrare gratuita de la (Lei leuti): ");
+            return std::make_unique<LivratorPrag>(firma, prag, citesteNumar<double>("Taxa sub prag (Lei leuti): "));
+        }
         throw EroareDateInvalide("tip de taxa necunoscut.");
     }
 

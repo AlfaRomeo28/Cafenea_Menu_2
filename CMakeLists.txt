@@ -104,6 +104,8 @@ add_library(${MAIN_LIBRARY_NAME} STATIC
         include/Livrator.hpp
         include/LivratorFix.hpp
         include/LivratorProcent.hpp
+        include/LivratorPrag.hpp
+
 )
 
 # NOTE: update EXECUTABLE_NAME in .github/workflows/cmake.yml when changing name here
@@ -132,6 +134,7 @@ target_sources(${MAIN_LIBRARY_NAME}
         src/Livrator.cpp
         src/LivratorFix.cpp
         src/LivratorProcent.cpp
+        src/LivratorPrag.cpp
 )
 
 # NOTE: Add all defined targets (e.g. executables, libraries, etc. )
