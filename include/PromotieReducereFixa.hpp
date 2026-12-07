@@ -1,4 +1,4 @@
- /* #ifndef PROMOTIEREDUCEREFIXA_HPP
+#ifndef PROMOTIEREDUCEREFIXA_HPP
 #define PROMOTIEREDUCEREFIXA_HPP
 
 #include "Promotie.hpp"

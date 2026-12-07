@@ -1,4 +1,4 @@
-/*#include "PromotieReducereFixa.hpp"
+#include "PromotieReducereFixa.hpp"
 #include <algorithm>
 #include "Exceptii.hpp"
 
