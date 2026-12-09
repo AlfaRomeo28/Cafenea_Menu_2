@@ -17,6 +17,7 @@
 #include "LivratorFix.hpp"
 #include "LivratorPrag.hpp"
 #include "LivratorProcent.hpp"
+#include "LivratorDistanta.hpp"
 
 namespace
 {
@@ -187,7 +188,7 @@ namespace
     std::unique_ptr<Livrator> citesteLivrator()
     {
         std::string firma = citesteText("Numele firmei de livrare: ");
-        std::cout << "  Taxa: 1. Comision procentual  2. Taxa fixa pe livrare  3. Gratuit peste un prag\n";
+        std::cout << "  Taxa: 1. Comision procentual  2. Taxa fixa pe livrare  3. Gratuit peste un prag  4. Pe distanta\n";
         int tip = citesteNumar<int>("  Alege tipul: ");
 
         if (tip == 1)
@@ -199,7 +200,14 @@ namespace
             double prag = citesteNumar<double>("Livrare gratuita de la (Lei leuti): ");
             return std::make_unique<LivratorPrag>(firma, prag, citesteNumar<double>("Taxa sub prag (Lei leuti): "));
         }
+        if (tip == 4)
+        {
+            double baza = citesteNumar<double>("Taxa de baza (Lei leuti): ");
+            double pretKm = citesteNumar<double>("Pret pe km (Lei leuti): ");
+            return std::make_unique<LivratorDistanta>(firma, baza, pretKm,citesteNumar<double>("Distanta (km): "));
+        }
         throw EroareDateInvalide("tip de taxa necunoscut.");
+
     }
 
     // barista scrie ce trebuie sa ia livratorul, firma si taxa; taxa se scade din balanta
