@@ -14,6 +14,7 @@
 #include "Promotie.hpp"
 #include "RaportFinanciar.hpp"
 #include "Reteta.hpp"
+#include "ObservatorStoc.hpp"
 
 class Cafenea
 {
@@ -24,10 +25,13 @@ private:
     std::vector<Reteta> catalogR;
     IstoricVanzari istoric;
     int urmatorulIdComanda;
-    std::vector<std::unique_ptr<Promotie> > promotii;   // pointeri la baza: apeluri virtuale
+    std::vector<std::unique_ptr<Promotie> > promotii;// pointeri la baza: apeluri virtuale
+    std::vector<std::shared_ptr<ObservatorStoc> > observatori;
     std::vector<Livrare> livrari;                       // livrarile inregistrate de barista
     double cheltuieliReaprovizionare;
-    double cheltuieliLivrare;                           // taxele platite firmelor de livrare
+    double cheltuieliLivrare;     // taxele platite firmelor de livrare
+    void anuntaStocScazut(const Ingrediente& ingredient) const;
+    void anuntaStocRefacut(const Ingrediente& ingredient) const;
 
     int gasesteIndexIngredient(const std::string& denumire) const;
     int gasesteIndexReteta(const std::string& denumire) const;
@@ -56,6 +60,7 @@ public:
     void proceseazaComanda(const std::string& numeBautura);
     void plaseazaComanda(Client& client, const std::vector<std::string>& produse);
     void reaprovizioneaza(const std::string& denumireIngredient, double cantitate);
+    void adaugaObservator(std::shared_ptr<ObservatorStoc> observator);
 
     // livrare: produsele pe care le ia livratorul; taxa firmei se scade din balanta
     void inregistreazaLivrare(const std::vector<std::string>& produse, const Livrator& livrator);

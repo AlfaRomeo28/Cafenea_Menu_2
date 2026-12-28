@@ -8,7 +8,11 @@ Program C++ care simulează gestiunea unei cafenele: stocuri, rețete, comenzi, 
 - **Balanță financiară:** Actualizată automat (crește la vânzarea produselor și scade la reaprovizionare și la plata taxelor de livrare).
 - **Clienți și fidelitate:** Evidență a comenzilor per client, calcul al sumelor cheltuite, puncte de fidelitate și reducere în funcție de nivel.
 - **Promoții:** Ierarhie polimorfică (`Promotie` abstractă) cu mai multe tipuri: reducere procentuală, N+1 gratis, reducere la prag de cantitate și reducere fixă. La fiecare comandă se aplică cea mai avantajoasă promoție activă.
-- **Livrări:** Barista înregistrează ce trebuie să preia livratorul, firma de livrare și taxa ei. Ierarhie polimorfică (`Livrator` abstractă): comision procentual (`LivratorProcent`) sau taxă fixă (`LivratorFix`).
+- **Livrări:** Barista înregistrează ce trebuie să preia livratorul, firma de livrare și taxa ei. Ierarhie polimorfică (`Livrator` abstractă), cu patru moduri de calcul al taxei:
+    - `LivratorProcent`: comision procentual din valoarea comenzii
+    - `LivratorFix`: taxă fixă pe livrare
+    - `LivratorPrag`: livrare gratuită de la o anumită valoare a comenzii, altfel taxă fixă
+    - `LivratorDistanta`: taxă de bază plus un preț pe kilometru
 - **Istoric și rapoarte:** Păstrarea comenzilor finalizate (inclusiv a celor de livrare), top produse, raport de rentabilitate, raport financiar și salvarea datelor în fișiere.
 - **Excepții proprii:** Ierarhie derivată din `EroareCafenea` (date invalide, fișier, stoc insuficient, fonduri insuficiente), tratată în meniu fără ca aplicația să se oprească.
 
@@ -29,9 +33,12 @@ Program C++ care simulează gestiunea unei cafenele: stocuri, rețete, comenzi, 
 12. **Salvare raport financiar:** Exportă raportul financiar într-un fișier.
 13. **Salvare stoc curent:** Scrie stocul în același format în care este citit la pornire.
 14. **Simulare comandă:** Rulează o comandă pe o copie a cafenelei, fără efect asupra datelor reale.
-15. **Înregistrare livrare:** Produsele de preluat, firma de livrare și tipul taxei (comision procentual sau taxă fixă). Comanda apare în istoric, iar taxa se scade din balanță și intră în raportul financiar.
-16. **Afișare livrări:** Lista livrărilor înregistrate, cu firma și suma de plată.
+15. **Înregistrare livrare:** Produsele de preluat (separate prin `;`), firma de livrare și tipul taxei (comision procentual, taxă fixă, gratuit peste un prag sau pe distanță). Comanda apare în istoric, iar taxa se scade din balanță și intră în raportul financiar.
+16. **Afișare livrări:** Lista livrărilor înregistrate, cu firma, produsele, valoarea comenzii și suma de plată.
 0. **Ieșire:** Încheie execuția programului.
+
+## Date de intrare
+Aplicația încarcă la pornire datele din directorul `assets/`: `ingrediente.txt`, `retete.json` și `promotii.json`. Dacă fișierele lipsesc, aplicația nu pornește și afișează o eroare clară.
 
 
 ## Resurse

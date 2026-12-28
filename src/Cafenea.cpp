@@ -8,6 +8,11 @@
 #include "Exceptii.hpp"
 #include "PromotieProcent.hpp"
 
+namespace
+{
+    const double PRAG_STOC_SCAZUT = 100.0;   // g sau ml ramase
+}
+
 Cafenea::Cafenea(const std::string& numeCafenea, double fondInitial)
     : nume(numeCafenea), balansf(fondInitial), istoric(numeCafenea), urmatorulIdComanda(1),
       cheltuieliReaprovizionare(0.0), cheltuieliLivrare(0.0)
@@ -42,6 +47,7 @@ void swap(Cafenea& a, Cafenea& b) noexcept
     swap(a.livrari, b.livrari);
     swap(a.cheltuieliReaprovizionare, b.cheltuieliReaprovizionare);
     swap(a.cheltuieliLivrare, b.cheltuieliLivrare);
+    swap(a.observatori, b.observatori);
 }
 
 Cafenea& Cafenea::operator=(Cafenea alta)
@@ -228,7 +234,13 @@ void Cafenea::plaseazaComanda(Client& client, const std::vector<std::string>& pr
         throw EroareStocInsuficient("nu ajunge stocul pentru intreaga comanda.");
 
     for (const CReteta& comp : necesar)
-        stocIngrediente[static_cast<std::size_t>(gasesteIndexIngredient(comp.getnume()))].consuma(comp.getcantitate());
+    {
+        Ingrediente& ing = stocIngrediente[static_cast<std::size_t>(gasesteIndexIngredient(comp.getnume()))];
+        const bool eraSuficient = ing.getcantitateDisponibila() >= PRAG_STOC_SCAZUT;
+        ing.consuma(comp.getcantitate());
+        if (eraSuficient && ing.getcantitateDisponibila() < PRAG_STOC_SCAZUT)
+            anuntaStocScazut(ing);
+    }
 
     Comanda cmd(urmatorulIdComanda, client.getNume());
     for (const auto& linie : cantitati)
@@ -275,7 +287,10 @@ void Cafenea::reaprovizioneaza(const std::string& denumireIngredient, double can
 
     balansf -= cost;
     cheltuieliReaprovizionare += cost;
+    const bool eraScazut = ing.getcantitateDisponibila() < PRAG_STOC_SCAZUT;
     ing.adaugaStoc(cantitate);
+    if (eraScazut && ing.getcantitateDisponibila() >= PRAG_STOC_SCAZUT)
+        anuntaStocRefacut(ing);
     spdlog::info("[REAPROVIZIONARE] +{} {} {} | Cost: {:.2f} Lei leuti", cantitate,
                  ing.getunitateMasura(), denumireIngredient, cost);
 }
@@ -427,4 +442,22 @@ void Cafenea::afiseazaLivrari() const
     for (const Livrare& l : livrari)
         std::cout << " * " << l << "\n";
     std::cout << "-----------------------------\n";
+}
+void Cafenea::adaugaObservator(std::shared_ptr<ObservatorStoc> observator)
+{
+    if (!observator)
+        throw EroareDateInvalide("Observator lipsa.");
+    observatori.push_back(std::move(observator));
+}
+
+void Cafenea::anuntaStocScazut(const Ingrediente& ingredient) const
+{
+    for (const auto& observator : observatori)
+        observator->laStocScazut(ingredient);
+}
+
+void Cafenea::anuntaStocRefacut(const Ingrediente& ingredient) const
+{
+    for (const auto& observator : observatori)
+        observator->laStocRefacut(ingredient);
 }

@@ -18,6 +18,9 @@
 #include "LivratorPrag.hpp"
 #include "LivratorProcent.hpp"
 #include "LivratorDistanta.hpp"
+#include "AlertaLog.hpp"
+#include "Fabrici.hpp"
+#include "ListaAprovizionare.hpp"
 
 namespace
 {
@@ -124,31 +127,22 @@ namespace
         cafenea.proceseazaComanda(bauturi[static_cast<std::size_t>(alegere - 1)]);
     }
 
-    std::unique_ptr<Promotie> citestePromotieNoua()
+    // citeste de la tastatura campurile cerute de un tip inregistrat in fabrica, apoi creeaza obiectul
+    template <typename Baza>
+    std::unique_ptr<Baza> citesteDinFabrica(const Fabrica<Baza>& fabrica)
     {
-        std::cout << "  Tip: 1. Procent  2. N+1 gratis  3. Reducere la prag de cantitate\n";
-        int tip = citesteNumar<int>("  Alege tipul: ");
-        std::string numePromo = citesteText("Numele promotiei: ");
-        std::string produs = citesteText("Produsul vizat: ");
+        std::vector<std::string> tipuri = fabrica.tipuri();
+        for (std::size_t i = 0; i < tipuri.size(); ++i)
+            std::cout << "  " << (i + 1) << ". " << tipuri[i] << "\n";
+        int alegere = citesteNumar<int>("  Alege tipul: ");
+        if (alegere < 1 || static_cast<std::size_t>(alegere) > tipuri.size())
+            throw EroareDateInvalide("tip necunoscut.");
 
-        std::unique_ptr<Promotie> promo;
-        if (tip == 1)
-            promo = std::make_unique<PromotieProcent>(numePromo, produs, citesteNumar<double>("Reducere (%): "));
-        else if (tip == 2)
-            promo = std::make_unique<PromotieNPlusUnu>(numePromo, produs, citesteNumar<int>("Cumperi cate bucati: "));
-        else if (tip == 3)
-        {
-            int prag = citesteNumar<int>("Prag (bucati): ");
-            promo = std::make_unique<PromotiePragCantitate>(numePromo, produs, prag,
-                                                            citesteNumar<double>("Reducere (%): "));
-        }
-        else
-            throw EroareDateInvalide("tip de promotie necunoscut.");
-
-        if (promo->esteProcentuala())
-            std::cout << "[INFO] Configurat discount procentual de " << promo->getProcentReducere() << "%.\n";
-
-        return promo;
+        const std::string& tip = tipuri[static_cast<std::size_t>(alegere - 1)];
+        Parametri parametri;
+        for (const std::string& camp : fabrica.campuri(tip))
+            parametri[camp] = citesteText("  " + camp + ": ");
+        return fabrica.creeaza(tip, parametri);
     }
 
     // submeniu pentru promotii: afisare, adaugare, activare, dezactivare
@@ -166,7 +160,7 @@ namespace
         }
         else if (sub == 2)
         {
-            cafenea.adaugaPromotie(citestePromotieNoua());
+            cafenea.adaugaPromotie(citesteDinFabrica(creeazaFabricaPromotii()));
             std::cout << "[INFO] Promotie adaugata. Starea ei implicita este oprita; porneste-o din optiunea 3.\n";
         }
         else if (sub == 3 || sub == 4)
@@ -183,39 +177,14 @@ namespace
         }
     }
 
-    // firma de livrare si cum isi calculeaza taxa: comision procentual sau taxa fixa
-    // firma de livrare si cum isi calculeaza taxa: comision procentual, taxa fixa sau gratuit peste un prag
-    std::unique_ptr<Livrator> citesteLivrator()
-    {
-        std::string firma = citesteText("Numele firmei de livrare: ");
-        std::cout << "  Taxa: 1. Comision procentual  2. Taxa fixa pe livrare  3. Gratuit peste un prag  4. Pe distanta\n";
-        int tip = citesteNumar<int>("  Alege tipul: ");
 
-        if (tip == 1)
-            return std::make_unique<LivratorProcent>(firma, citesteNumar<double>("Comision (%): "));
-        if (tip == 2)
-            return std::make_unique<LivratorFix>(firma, citesteNumar<double>("Taxa (Lei leuti): "));
-        if (tip == 3)
-        {
-            double prag = citesteNumar<double>("Livrare gratuita de la (Lei leuti): ");
-            return std::make_unique<LivratorPrag>(firma, prag, citesteNumar<double>("Taxa sub prag (Lei leuti): "));
-        }
-        if (tip == 4)
-        {
-            double baza = citesteNumar<double>("Taxa de baza (Lei leuti): ");
-            double pretKm = citesteNumar<double>("Pret pe km (Lei leuti): ");
-            return std::make_unique<LivratorDistanta>(firma, baza, pretKm,citesteNumar<double>("Distanta (km): "));
-        }
-        throw EroareDateInvalide("tip de taxa necunoscut.");
-
-    }
 
     // barista scrie ce trebuie sa ia livratorul, firma si taxa; taxa se scade din balanta
     void inregistreazaLivrareDinMeniu(Cafenea& cafenea)
     {
         std::string linieProduse = citesteText("Ce trebuie sa ia livratorul (produse separate prin ';'): ");
         std::vector<std::string> produse = imparteProduse(linieProduse);
-        std::unique_ptr<Livrator> livrator = citesteLivrator();
+        std::unique_ptr<Livrator> livrator = citesteDinFabrica(creeazaFabricaLivratori());
         cafenea.inregistreazaLivrare(produse, *livrator);
         cafenea.afiseazaLivrari();
     }
@@ -249,12 +218,12 @@ namespace
                   << "14. Simuleaza o comanda pe o copie a cafenelei (fara efect real)\n"
                   << "15. Inregistreaza o livrare (produse, firma, taxa)\n"
                   << "16. Afiseaza livrarile\n"
+                  << "17. Afiseaza lista de aprovizionare (stoc scazut)\n"
                   << " 0. Iesire\n"
                   << "Alege o optiune: ";
     }
 
-    // executa o optiune din meniu; erorile se propaga catre main
-    void executaOptiune(int optiune, Cafenea& cafenea, std::vector<Client>& clienti)
+    void executaOptiune(int optiune, Cafenea& cafenea, std::vector<Client>& clienti,const ListaAprovizionare& lista)
     {
         switch (optiune)
         {
@@ -340,6 +309,9 @@ namespace
         case 16:
             cafenea.afiseazaLivrari();
             break;
+        case 17:
+                std::cout << "\n" << lista << "\n";
+                break;
         default:
             std::cout << "\nOptiune invalida! Incearca din nou.\n";
             break;
@@ -351,8 +323,12 @@ int main()
 {
     try
     {
-        Cafenea cafenea("Bobis_Bob_Caffe", 1000.0);
+        Cafenea cafenea("Bobis_Bob_Caffe", 1500.0);
         incarcaDate(cafenea);
+        std::shared_ptr<ListaAprovizionare> lista = std::make_shared<ListaAprovizionare>();
+        cafenea.adaugaObservator(std::make_shared<AlertaLog>());
+        cafenea.adaugaObservator(lista);
+
 
         std::vector<Client> clienti;
         int optiune = -1;
@@ -370,7 +346,7 @@ int main()
 
             try
             {
-                executaOptiune(optiune, cafenea, clienti);
+                executaOptiune(optiune, cafenea, clienti, *lista);
             }
             catch (const EroareStocInsuficient& e)
             {

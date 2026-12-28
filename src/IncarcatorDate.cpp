@@ -1,10 +1,8 @@
-#include "IncarcatorDate.hpp"
+#include "../include/IncarcatorDate.hpp"
 #include <fstream>
 #include <nlohmann/json.hpp>
-#include "Exceptii.hpp"
-#include "PromotieNPlusUnu.hpp"
-#include "PromotiePragCantitate.hpp"
-#include "PromotieProcent.hpp"
+#include "../include/Exceptii.hpp"
+#include "Fabrici.hpp"
 
 using json = nlohmann::json;
 
@@ -38,22 +36,14 @@ namespace
         return Reteta(j.at("denumire").get<std::string>(), j.at("pret").get<double>(), componente);
     }
 
-    // alege clasa derivata dupa campul "tip"
-    std::unique_ptr<Promotie> creeazaPromotie(const json& j)
+    // campurile unui obiect JSON, ca text, in forma ceruta de fabrici
+    Parametri citesteParametri(const json& j)
     {
-        const std::string tip = j.at("tip").get<std::string>();
-        const std::string numePromo = j.at("nume").get<std::string>();
-        const std::string produs = j.at("produs").get<std::string>();
-        const bool activa = j.value("activa", false);
-
-        if (tip == "procent")
-            return std::make_unique<PromotieProcent>(numePromo, produs, j.at("procent").get<double>(), activa);
-        if (tip == "n_plus_unu")
-            return std::make_unique<PromotieNPlusUnu>(numePromo, produs, j.at("n").get<int>(), activa);
-        if (tip == "prag")
-            return std::make_unique<PromotiePragCantitate>(numePromo, produs, j.at("prag").get<int>(),
-                                                           j.at("procent").get<double>(), activa);
-        throw EroareDateInvalide("tip de promotie necunoscut: '" + tip + "'");
+        Parametri parametri;
+        for (const auto& element : j.items())
+            parametri[element.key()] = element.value().is_string() ? element.value().get<std::string>()
+                                                                    : element.value().dump();
+        return parametri;
     }
 }
 
@@ -72,13 +62,18 @@ std::vector<Reteta> IncarcatorDate::incarcaRetete(const std::string& cale)
     return retete;
 }
 
+// tipul fiecarei promotii (campul "tip") se transforma in obiect de catre fabrica
 std::vector<std::unique_ptr<Promotie> > IncarcatorDate::incarcaPromotii(const std::string& cale)
 {
+    const Fabrica<Promotie> fabrica = creeazaFabricaPromotii();
     std::vector<std::unique_ptr<Promotie> > promotii;
     try
     {
         for (const json& j : citesteLista(cale))
-            promotii.push_back(creeazaPromotie(j));
+        {
+            Parametri parametri = citesteParametri(j);
+            promotii.push_back(fabrica.creeaza(parametru<std::string>(parametri, "tip"), parametri));
+        }
     }
     catch (const json::exception& e)
     {

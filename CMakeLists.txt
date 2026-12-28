@@ -106,6 +106,12 @@ add_library(${MAIN_LIBRARY_NAME} STATIC
         include/LivratorProcent.hpp
         include/LivratorPrag.hpp
         include/LivratorDistanta.hpp
+        include/Parametri.hpp
+        include/Fabrica.hpp
+        include/Fabrici.hpp
+        include/ObservatorStoc.hpp
+        include/AlertaLog.hpp
+        include/ListaAprovizionare.hpp
 
 )
 
@@ -137,6 +143,10 @@ target_sources(${MAIN_LIBRARY_NAME}
         src/LivratorProcent.cpp
         src/LivratorPrag.cpp
         src/LivratorDistanta.cpp
+        src/Fabrici.cpp
+        src/AlertaLog.cpp
+        src/ListaAprovizionare.cpp
+
 )
 
 # NOTE: Add all defined targets (e.g. executables, libraries, etc. )
